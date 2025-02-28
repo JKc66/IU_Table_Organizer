@@ -10,6 +10,7 @@ let subject_colors = {};
 let color_index = 0;
 let currentTheme = 'light';
 let includeSummaryInDownload = false;
+let isMobile = false;
 
 // Time conversion functions
 function convertToRamadanTime(timeStr) {
@@ -98,10 +99,18 @@ function waitForElement(selector, callback, maxTries = 100) {
     }, 100);
 }
 
+// Function to detect if the user is on a mobile device
+function detectMobile() {
+    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || 
+           (window.innerWidth <= 768);
+}
+
 // Remove the DOMContentLoaded listener and replace with this:
 function init() {
     waitForElement('scheduleFrm:studScheduleTable', (element) => {
         try {
+            // Check if user is on mobile
+            isMobile = detectMobile();
             initializeTableOrganizer();
         } catch (error) {
             console.error('Error initializing table organizer:', error);
@@ -807,6 +816,57 @@ function toggleTheme(theme) {
     }
 }
 
+// Function to serialize table data for copying to clipboard
+function serializeTableData() {
+    let data = {
+        subjects: [],
+        days: days,
+        schedule: {}
+    };
+    
+    // Initialize schedule object with empty arrays for each day
+    days.forEach(day => {
+        data.schedule[day] = [];
+    });
+    
+    // Collect unique subjects
+    for (let i in rows) {
+        if (rows[i]['اسم المقرر'] && !data.subjects.includes(rows[i]['اسم المقرر'])) {
+            data.subjects.push(rows[i]['اسم المقرر']);
+        }
+    }
+    
+    // Add lectures to schedule
+    for (let day in newTable) {
+        newTable[day].forEach(lecture => {
+            if (lecture.activity !== "break") {
+                data.schedule[day].push({
+                    subject: lecture.subject,
+                    activity: lecture.activity,
+                    time: lecture.time,
+                    place: lecture.place,
+                    section: lecture.section
+                });
+            }
+        });
+    }
+    
+    return JSON.stringify(data);
+}
+
+// Function to copy table data to clipboard
+function copyTableData() {
+    const data = serializeTableData();
+    navigator.clipboard.writeText(data)
+        .then(() => {
+            alert('تم نسخ بيانات الجدول! يمكنك الآن الانتقال إلى الموقع لعرض الجدول.');
+        })
+        .catch(err => {
+            console.error('فشل نسخ البيانات:', err);
+            alert('حدث خطأ أثناء نسخ البيانات. يرجى المحاولة مرة أخرى.');
+        });
+}
+
 function createSummary() {
     let summary = document.createElement('div');
     summary.classList.add('schedule-summary', `theme-${currentTheme}`);
@@ -835,90 +895,118 @@ function createSummary() {
         });
     }
     
-    summary.innerHTML = `
-        <div style="display: flex; align-items: center; justify-content: center; gap: 20px; flex-wrap: wrap;">
-            <div style="display: flex; align-items: center; gap: 4px; background: ${currentTheme === 'dark' ? '#1a2f4d' : '#e3f2fd'}; padding: 8px 16px; border-radius: 8px;">
-                <span style="font-weight: 500;">📚 المواد:</span>
-                <span>${subjectCount.size}</span>
-            </div>
-            <div style="display: flex; align-items: center; gap: 4px; background: ${currentTheme === 'dark' ? '#2d1f3d' : '#f3e5f5'}; padding: 8px 16px; border-radius: 8px;">
-                <span style="font-weight: 500;">⏰ الساعات:</span>
-                <span>${totalHours}</span>
-            </div>
-            <div style="display: flex; align-items: center; gap: 4px; background: ${currentTheme === 'dark' ? '#1f3d2d' : '#e8f5e9'}; padding: 8px 16px; border-radius: 8px;">
-                <span style="font-weight: 500;">📅 أيام الدراسة:</span>
-                <span>${daysWithClasses.size}</span>
-            </div>
-            <div style="display: flex; align-items: center; gap: 4px; background: ${currentTheme === 'dark' ? '#3d2d1f' : '#fff3e0'}; padding: 8px 16px; border-radius: 8px;">
-                <span style="font-weight: 500;">📊 اليوم الأكثر:</span>
-                <span>${busyDays.join(', ')} (${maxLectures})</span>
-            </div>
-            <div class="control-buttons">
-                <button class="control-button theme-btn ${currentTheme === 'light' ? 'active' : ''}" id="lightThemeBtn">
-                    ☀️ فاتح
-                </button>
-                <button class="control-button theme-btn ${currentTheme === 'dark' ? 'active' : ''}" id="darkThemeBtn">
-                    🌙 داكن
-                </button>
-                <button class="control-button ${ramadanMode ? 'active' : ''}" id="ramadanBtn">
-                    🕌 توقيت رمضان
-                </button>
-                <div class="download-group">
-                    <button class="control-button" id="downloadButton">
-                        💾 تحميل كصورة
-                    </button>
-                    <label class="custom-checkbox-container">
-                        <div class="checkbox-wrapper">
-                            <input type="checkbox" id="includeSummaryCheckbox" ${includeSummaryInDownload ? 'checked' : ''}>
-                            <span class="checkmark"></span>
-                        </div>
-                        <span>تضمين الملخص</span>
-                    </label>
+    // Different UI for mobile devices
+    if (isMobile) {
+        summary.innerHTML = `
+            <div style="display: flex; align-items: center; justify-content: center; gap: 20px; flex-wrap: wrap;">
+                <div style="display: flex; flex-direction: column; align-items: center; width: 100%; gap: 10px;">
+                    <div style="font-size: 1.2em; font-weight: bold; margin-bottom: 10px; text-align: center;">الجدول لا يظهر بشكل جيد على الأجهزة المحمولة</div>
+                    <div style="display: flex; width: 100%; justify-content: center; gap: 10px;">
+                        <button class="control-button" id="copyDataBtn" style="flex: 1; max-width: 45%;">
+                            📋 نسخ البيانات
+                        </button>
+                        <a href="https://jawadk.me/IU_tabel" class="control-button" id="redirectBtn" style="flex: 1; max-width: 45%; text-decoration: none; display: flex; align-items: center; justify-content: center;">
+                            🌐 عرض الجدول
+                        </a>
+                    </div>
                 </div>
             </div>
-        </div>
-    `;
-    
-    setTimeout(() => {
-        const downloadButton = summary.querySelector('#downloadButton');
-        const lightThemeBtn = summary.querySelector('#lightThemeBtn');
-        const darkThemeBtn = summary.querySelector('#darkThemeBtn');
-        const ramadanBtn = summary.querySelector('#ramadanBtn');
-        const includeSummaryCheckbox = summary.querySelector('#includeSummaryCheckbox');
+        `;
         
-        if (downloadButton) {
-            downloadButton.addEventListener('click', downloadAsPNG);
-        }
+        setTimeout(() => {
+            const copyDataBtn = summary.querySelector('#copyDataBtn');
+            
+            if (copyDataBtn) {
+                copyDataBtn.addEventListener('click', copyTableData);
+            }
+        }, 0);
+    } else {
+        // Original desktop UI
+        summary.innerHTML = `
+            <div style="display: flex; align-items: center; justify-content: center; gap: 20px; flex-wrap: wrap;">
+                <div style="display: flex; align-items: center; gap: 4px; background: ${currentTheme === 'dark' ? '#1a2f4d' : '#e3f2fd'}; padding: 8px 16px; border-radius: 8px;">
+                    <span style="font-weight: 500;">📚 المواد:</span>
+                    <span>${subjectCount.size}</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 4px; background: ${currentTheme === 'dark' ? '#2d1f3d' : '#f3e5f5'}; padding: 8px 16px; border-radius: 8px;">
+                    <span style="font-weight: 500;">⏰ الساعات:</span>
+                    <span>${totalHours}</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 4px; background: ${currentTheme === 'dark' ? '#1f3d2d' : '#e8f5e9'}; padding: 8px 16px; border-radius: 8px;">
+                    <span style="font-weight: 500;">📅 أيام الدراسة:</span>
+                    <span>${daysWithClasses.size}</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 4px; background: ${currentTheme === 'dark' ? '#3d2d1f' : '#fff3e0'}; padding: 8px 16px; border-radius: 8px;">
+                    <span style="font-weight: 500;">📊 اليوم الأكثر:</span>
+                    <span>${busyDays.join(', ')} (${maxLectures})</span>
+                </div>
+                <div class="control-buttons">
+                    <button class="control-button theme-btn ${currentTheme === 'light' ? 'active' : ''}" id="lightThemeBtn">
+                        ☀️ فاتح
+                    </button>
+                    <button class="control-button theme-btn ${currentTheme === 'dark' ? 'active' : ''}" id="darkThemeBtn">
+                        🌙 داكن
+                    </button>
+                    <button class="control-button ${ramadanMode ? 'active' : ''}" id="ramadanBtn">
+                        🕌 توقيت رمضان
+                    </button>
+                    <div class="download-group">
+                        <button class="control-button" id="downloadButton">
+                            💾 تحميل كصورة
+                        </button>
+                        <label class="custom-checkbox-container">
+                            <div class="checkbox-wrapper">
+                                <input type="checkbox" id="includeSummaryCheckbox" ${includeSummaryInDownload ? 'checked' : ''}>
+                                <span class="checkmark"></span>
+                            </div>
+                            <span>تضمين الملخص</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        `;
         
-        if (lightThemeBtn) {
-            lightThemeBtn.addEventListener('click', () => {
-                toggleTheme('light');
-                appendTable();
-            });
-        }
-        
-        if (darkThemeBtn) {
-            darkThemeBtn.addEventListener('click', () => {
-                toggleTheme('dark');
-                appendTable();
-            });
-        }
-        
-        if (ramadanBtn) {
-            ramadanBtn.addEventListener('click', () => {
-                ramadanMode = !ramadanMode;
-                ramadanBtn.classList.toggle('active');
-                getNewTable();
-                appendTable();
-            });
-        }
+        setTimeout(() => {
+            const downloadButton = summary.querySelector('#downloadButton');
+            const lightThemeBtn = summary.querySelector('#lightThemeBtn');
+            const darkThemeBtn = summary.querySelector('#darkThemeBtn');
+            const ramadanBtn = summary.querySelector('#ramadanBtn');
+            const includeSummaryCheckbox = summary.querySelector('#includeSummaryCheckbox');
+            
+            if (downloadButton) {
+                downloadButton.addEventListener('click', downloadAsPNG);
+            }
+            
+            if (lightThemeBtn) {
+                lightThemeBtn.addEventListener('click', () => {
+                    toggleTheme('light');
+                    appendTable();
+                });
+            }
+            
+            if (darkThemeBtn) {
+                darkThemeBtn.addEventListener('click', () => {
+                    toggleTheme('dark');
+                    appendTable();
+                });
+            }
+            
+            if (ramadanBtn) {
+                ramadanBtn.addEventListener('click', () => {
+                    ramadanMode = !ramadanMode;
+                    ramadanBtn.classList.toggle('active');
+                    getNewTable();
+                    appendTable();
+                });
+            }
 
-        if (includeSummaryCheckbox) {
-            includeSummaryCheckbox.addEventListener('change', (e) => {
-                includeSummaryInDownload = e.target.checked;
-            });
-        }
-    }, 0);
+            if (includeSummaryCheckbox) {
+                includeSummaryCheckbox.addEventListener('change', (e) => {
+                    includeSummaryInDownload = e.target.checked;
+                });
+            }
+        }, 0);
+    }
     
     return summary;
 }
@@ -931,6 +1019,23 @@ function appendTable() {
     document.querySelectorAll('.schedule-summary').forEach(el => el.remove());
 
     const originalTableNode = document.getElementById('scheduleFrm:studScheduleTable');
+    
+    // For mobile devices, only show the summary with copy and redirect buttons
+    if (isMobile) {
+        let summary = createSummary();
+        summary.style.cssText = `
+            width: 100%;
+            max-width: 600px;
+            margin: 5px auto;
+            overflow-x: auto;
+            display: block;
+        `;
+        originalTableNode.insertAdjacentElement('afterend', summary);
+        newTableNode = document.createElement('div'); // Create empty div as placeholder
+        return;
+    }
+    
+    // Continue with normal table creation for desktop
     let table = document.createElement('table');
     table.id = "newTable";
     table.classList.add('rowFlow', `theme-${currentTheme}`);
@@ -1088,4 +1193,4 @@ function formatTimeDisplay(timeStr) {
     
     // If periods are different, keep both but make it more compact
     return `${startTimeComponent}${startPeriod} - ${endTimeComponent}${endPeriod}`;
-} 
+}

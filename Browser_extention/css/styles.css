@@ -673,3 +673,32 @@
     flex-wrap: wrap;
 }
 
+/* Mobile-specific styles */
+@media (max-width: 768px) {
+    .schedule-summary {
+        padding: 15px;
+        margin: 10px auto;
+        border-radius: 12px;
+    }
+    
+    .control-button {
+        padding: 12px 20px;
+        font-size: 1.1em;
+        min-width: 130px;
+    }
+    
+    #copyDataBtn, #redirectBtn {
+        padding: 15px 20px;
+        font-size: 1.2em;
+        margin: 5px;
+        border-radius: 10px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    
+    #copyDataBtn:active, #redirectBtn:active {
+        transform: translateY(2px);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+}
+
