@@ -74,5 +74,5 @@
 
 تم إنشاؤه بـ ❤️ بواسطة [**محمود سامح**](https://www.linkedin.com/in/mahmoud-sameh-37560420b/)
 
-مساهمة رئيسية في الواجهة بواسطة [**جواد خان**](https://www.linkedin.com/in/jawadk-c66/)
+مساهمة رئيسية في الواجهة بواسطة [**جواد خان**](https://www.linkedin.com/in/jkc66/)
 

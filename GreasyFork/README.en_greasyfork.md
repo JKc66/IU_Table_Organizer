@@ -73,4 +73,4 @@ A userscript to enhance and organize the Islamic University schedule table view.
 
 Created with ❤️ by [**Mahmoud Sameh**](https://www.linkedin.com/in/mahmoud-sameh-37560420b/)
 
-Major contribution to the interface by [**Jawad Khan**](https://www.linkedin.com/in/jawadk-c66/)
+Major contribution to the interface by [**Jawad Khan**](https://www.linkedin.com/in/jkc66/)
